@@ -6,7 +6,6 @@ Main web application with:
 - Dashboard: Blank page for Metabase iframe embed
 - Reports: Month/year filter to generate PDF reports
 """
-
 import io
 import os
 from datetime import datetime
