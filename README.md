@@ -1,65 +1,181 @@
 # NovaMart
 
-NovaMart é uma aplicação web demonstrativa de marketplace brasileiro. O projeto combina uma interface administrativa em Flask, dados relacionais em PostgreSQL, indicadores operacionais, geração de relatórios PDF e scripts para popular e simular a atividade do marketplace.
+NovaMart e um projeto de dados para um marketplace brasileiro. Ele combina uma aplicacao web Flask, um banco PostgreSQL, scripts de simulacao e ingestao e um projeto dbt de analytics.
 
-> O projeto usa dados sintéticos e não implementa um fluxo real de compra, integração com gateway de pagamento, autenticação ou autorização de usuários.
+Os dados sao sinteticos. O objetivo e demonstrar, em ambiente local ou em uma EC2, o ciclo completo: cadastro operacional -> ingestao -> staging -> modelos intermediarios -> marts -> analise e alerta.
 
-## Panorama da aplicação
+## Arquitetura
 
-### Funcionalidades
-
-- **Visão geral (`/`)**: receita não cancelada/reembolsada, quantidade de pedidos, clientes, sellers e produtos ativos, avaliação média e pedidos recentes.
-- **Clientes (`/customers`)**: listagem, busca e cadastro/edição de clientes.
-- **Sellers (`/sellers`)**: listagem, busca e cadastro/edição de vendedores do marketplace.
-- **Produtos (`/products`)**: listagem, busca e cadastro/edição, associados a seller, categoria e subcategoria.
-- **Pedidos (`/orders`)**: listagem e busca, criação simplificada, detalhes com itens e pagamento associado. A criação grava pedido, itens e um pagamento pendente.
-- **Relatórios (`/reports`)**: seleção de mês/ano e download de relatório PDF com indicadores, gráficos e rankings.
-- **Métricas (`/api/metrics/<ano>/<mês>`)**: endpoint JSON com receita, pedidos, ticket médio, comparativo mensal, categorias e sellers de destaque, pagamentos, receita diária, status, novos clientes e avaliações.
-- **Dashboard (`/dashboard`)**: placeholder para incorporar um dashboard Metabase por iframe; não há URL ou token de embed configurado no repositório.
-
-A interface usa Flask e templates Jinja em `app/templates/`. A lógica de consultas fica em `app/database.py`; os relatórios são montados em `app/pdf_generator.py` com ReportLab e Matplotlib.
-
-## Dados de backend
-
-O backend usa PostgreSQL. As tabelas da aplicação ficam no schema `app` e são acessadas explicitamente com nomes como `app.orders`. A estrutura é criada por `scripts/create_tables.py`, que também habilita a extensão `pgcrypto`; `scripts/create_tables.sql` contém DDL equivalente, mas o caminho documentado neste README usa o script Python.
-
-### Entidades principais
-
-| Grupo | Tabelas | Conteúdo |
-| --- | --- | --- |
-| Cadastros | `customers`, `sellers`, `products` | Clientes, vendedores, catálogo, estoque, categorias e dados de contato. |
-| Pedidos | `orders`, `order_items`, `order_statuses` | Pedido, cliente, status e itens com preço registrado na compra e seller associado. |
-| Pagamentos e entrega | `payments`, `payment_methods`, `shipping_companies` | Valor, método, status do pagamento, parcelas, transportadora e rastreamento. |
-| Marketplace | `coupons`, `seller_payouts`, `platform_config` | Cupons, repasses aos sellers e parâmetros comerciais. |
-| Avaliações e dimensões | `reviews`, `seller_categories`, `product_categories`, `product_subcategories` | Avaliações de produtos/sellers e tabelas de classificação. |
-
-As chaves estrangeiras ligam produtos a sellers e categorias, pedidos a clientes e status, itens a pedidos/produtos/sellers, e pagamentos a pedidos/métodos. Valores monetários usam `NUMERIC`; datas de cadastro e movimentação usam `TIMESTAMP`. Os nomes de colunas do banco são majoritariamente em português, por exemplo `id_cliente`, `data_pedido`, `valor_total` e `preco_unitario`.
-
-### Dados de exemplo e regras
-
-`scripts/generate_seed_data.py` popula dimensões, clientes, sellers, produtos, cupons, pedidos/itens/pagamentos, avaliações e repasses. Os valores padrão definidos no próprio script são 100 clientes, 15 sellers, 150 produtos, 800 pedidos e 10 cupons. Os pedidos sintéticos cobrem julho de 2024 a dezembro de 2025. O seed insere dados; execute-o apenas uma vez em uma base nova, pois não é um processo de limpeza ou atualização idempotente.
-
-Os dados simulam um marketplace, incluindo estados de pedido (pendente, pagamento confirmado, processamento, enviado, entregue, cancelado, reembolsado e devolvido), diferentes métodos de pagamento, frete, comissões e repasses. Há anomalias intencionais para exercícios de qualidade de dados, como CPF/telefone em formatos variados, emails inválidos, custo de produto superior ao preço, produtos de terceiros sem nome, e pedidos/pagamentos com datas ou rastreamento ausentes. A descrição de regras detalhada está em `scripts/BUSINESS_RULES.md`; alguns volumes ali são estimativas e diferem dos padrões atuais do gerador.
-
-`scripts/continuous_ingestion.py` foi criado para simular novos pedidos, avançar status, atualizar estoque e gerar clientes/avaliações. **No estado atual, o script não inicia:** o construtor `argparse.ArgumentParser` recebe `descricao=` em vez do parâmetro `description=`. Corrija esse argumento antes de usar o script com `--orders` ou `--loop`.
-
-### Configuração do banco
-
-A conexão aceita `DATABASE_URL` ou, alternativamente, as variáveis abaixo. Em desenvolvimento, os módulos tentam carregar `.env` da raiz do repositório; o arquivo já está ignorado pelo Git.
-
-```dotenv
-DATABASE_URL=postgresql://novamart_user:SENHA@localhost:5432/nova_market
-# Alternativa a DATABASE_URL:
-# DB_HOST=localhost
-# DB_PORT=5432
-# DB_NAME=nova_market
-# DB_USER=novamart_user
-# DB_PASS=SENHA
+```text
+PostgreSQL (schema app)
+        |
+        | dados operacionais
+        v
+Scripts Python + Flask
+        |
+        | dbt source("app")
+        v
+Schema stg  ->  Schema int  ->  Schema marts
+                                   |
+                                   v
+                     Aplicacao / PDFs / consultas BI
 ```
 
-## Rodar localmente
+### Diagrama do projeto
 
-Requisitos: Python 3 e PostgreSQL acessível. Na raiz do repositório:
+![Diagrama da arquitetura NovaMart](novamart_diagram.svg)
+
+<!-- Referencia adicional: novamart_diagram.svg -->
+
+## Visao do negocio
+
+O marketplace conecta clientes, sellers e produtos. O ciclo principal e:
+
+1. um cliente compra itens de um ou mais sellers;
+2. o pedido passa por pagamento, processamento, envio e entrega;
+3. o pagamento pode ser aprovado, cancelado ou reembolsado;
+4. a plataforma registra receita, comissoes, margem e avaliacoes;
+5. reportes e dashboards ajudam a acompanhar receita, conversao, vendedores e catalogo.
+
+Indicadores principais:
+
+| Objetivo | Dados usados | Entregas |
+|---|---|---|
+| Receita e pedidos | `app.orders`, status e pagamentos | Receita liquida, ticket medio, comparativo mensal |
+| Desempenho por categoria | Itens, produtos e categorias | Ranking de vendas por categoria |
+| Desempenho de sellers | Itens e vendedores | Receita e numero de pedidos por seller |
+| Margem e comissao | Itens, custo dos produtos e taxa do seller | Comissao aplicada, margem por item e alertas |
+| Qualidade comercial | CPF, e-mail, entregas e pagamentos | Flags de excecao em vez de perda silenciosa do registro |
+| Satisfacao | Avaliacoes verificadas | Nota media e volume de reviews |
+
+## Aplicacao Flask
+
+O backend esta em `app/` e usa `psycopg2`, Jinja e SQL parametrizado.
+
+- `/`: indicadores gerais e pedidos recentes.
+- `/customers`, `/sellers`, `/products`: listagem, busca, cadastro e edicao.
+- `/orders`: listagem, criacao simplificada e detalhe de pedido.
+- `/reports`: selecao de mes/ano e exportacao de PDF.
+- `/api/metrics/<ano>/<mes>`: dados JSON para KPI, serie diaria, categorias, sellers, pagamentos e avaliacoes.
+- `/dashboard`: area preparada para embed do Metabase, configurada por `METABASE_SITE_URL` e `METABASE_DASHBOARD_TOKEN`.
+
+`app/database.py` centraliza conexoes e consultas. `app/pdf_generator.py` gera reportes mensais com ReportLab e Matplotlib.
+
+## Scripts e operacao
+
+| Script | Funcao |
+|---|---|
+| `scripts/create_tables.py` | Cria o schema `app`, extensoes, tabelas e indices. |
+| `scripts/create_tables.sql` | DDL SQL equivalente para uso administrativo. |
+| `scripts/generate_seed_data.py` | Cria dados sinteticos de clientes, sellers, produtos, pedidos, pagamentos e avaliacoes. |
+| `scripts/continuous_ingestion.py` | Cria pedidos e avanca status, estoque e avaliacoes em ciclos. |
+| `scripts/inject_bad_data.py` | Injeta cenarios didaticos de dados invalidos para disparar testes dbt. |
+| `scripts/run_pipeline.py` | Orquestra ingestao, builds por camada, docs generate e alerta no Discord. |
+| `scripts/metabase-token.py` | Gera ou configura o token usado pelo dashboard Metabase. |
+
+### Orquestracao
+
+O pipeline roda as camadas separadamente:
+
+```text
+ingestao -> dbt build stg -> dbt build int -> dbt build marts -> dbt docs generate
+```
+
+Uma falha interrompe as camadas seguintes. `run_pipeline.py` registra logs em `logs/`, informa falhas do `target/run_results.json` e pode anexar o log a um webhook do Discord.
+
+Comando manual:
+
+```bash
+python scripts/continuous_ingestion.py --orders 5
+cd novamart_analytics
+dbt build
+dbt docs generate
+dbt docs serve
+```
+
+Para reconstruir modelos incrementais:
+
+```bash
+cd novamart_analytics
+dbt build --full-refresh
+```
+
+## Projeto dbt
+
+O projeto esta em `novamart_analytics/` e usa o perfil `novamart_analytics`.
+
+| Camada | Materializacao | Papel |
+|---|---|---|
+| `models/stg/` | View | Renomeia colunas, padroniza a origem e expõe fontes consistentes. |
+| `models/int/` | Incremental | Deduplicacao, enriquecimento, fallback de negocio e flags de qualidade. |
+| `models/marts/` | Table | Dimensoes e fatos prontos para consulta e reporting. |
+| `tests/` | Singular | Regras de integridade que nao se encaixam em testes genericos. |
+
+Fontes PostgreSQL: `source('app', '<tabela>')`, com banco `novamart` e schema `app`.
+
+### Fluxo analitico
+
+- `stg_orders`, `stg_order_itens`, `stg_payments`, `stg_customers`, `stg_products`, `stg_sellers` e `stg_reviews`: campos padronizados a partir do schema operacional.
+- `int_pedidos_enriquecidos`: deduplicacao por pedido e flag `delivered_at_missing`.
+- `int_pagamentos_enriquecido`: proxy `pago_em_ajustado` e flag `paid_at_missing`.
+- `int_itens_pedido_enriquecido`: receita do item, comissao aplicada e margem por item.
+- `dim_customers` e `dim_products`: dimensoes de consulta.
+- `fct_pedidos`: margem total, margem sem outliers e flags de pedidos.
+- `fct_itens_pedido`: fato detalhado por item, produto, categoria, status e pedido.
+- `rpt_pareto_produtos`: receita acumulada e classificacao Pareto A/B.
+
+## Qualidade de dados
+
+### Validacoes automatizadas
+
+- `accepted_values` para dominios conhecidos, como status de pagamento.
+- `relationships` para detectar clientes indicados por um ID inexistente.
+- `not_null` e `unique` em identificadores conforme a configuracao dos modelos.
+- Contrato de dados no modelo de categorias de marketing.
+- Teste singular `assert_order_item_price_matches_quantity`, que valida `preco_total = quantidade * preco_unitario`.
+
+### Decisoes de negocio implementadas ou previstas no staging/intermediate
+
+- Pagamento aprovado sem `pago_em`: usar `criado_em` como proxy, sem alterar o cadastro bruto.
+- Pagamento pendente: `pago_em` pode permanecer nulo.
+- Entrega marcada como entregue sem `entregue_em`: manter o pedido e sinalizar `delivered_at_missing`.
+- Taxa de comissao nula: aplicar 15% como fallback.
+- Margem negativa: manter o registro e sinalizar `has_negative_margin`; nao fazer imputacao silenciosa.
+- Custo nulo: manter o produto no catalogo e excluir apenas os calculos de margem.
+- CPF: padronizar numeros em downstream e sinalizar formato invalidamente recuperavel.
+- E-mail invalido: manter o cliente e flagar validade; filtrar somente em comunicacao/CRM.
+
+## Dados sinteticos e cenarios didaticos
+
+`generate_seed_data.py` cria volumes padrao de 100 clientes, 15 sellers, 150 produtos e 800 pedidos em uma janela relativa de um ano.
+
+O seed inclui anomalias controladas para treinar limpeza e observabilidade:
+
+- CPF e telefone em formatos diferentes;
+- e-mail invalido ou incompleto;
+- endereco em strings nao estruturadas;
+- custo nulo ou superior ao preco;
+- entrega ou pagamento aprovado com data ausente;
+- status e referencias fora do dominio esperado;
+- item cujo `preco_total` nao corresponde a quantidade e preco unitario.
+
+Use `inject_bad_data.py --case 1|2|3` para repetir estes cenarios. Quando o pipeline encontra uma falha, ele para antes das camadas posteriores e gera log/alerta.
+
+### Definicao de qualidade
+
+Para decisao confiavel, nenhum teste deve validar apenas formato. Em revisoes futuras, preservar estes criterios:
+
+- Unicidade e obrigatoriedade de chaves primarias.
+- Integridade referencial entre pedidos, clientes, produtos e sellers.
+- Dominios aprovados para status e categorias.
+- Reconciliacao monetaria entre quantidade, preco unitario, desconto e total.
+- Datas coerentes com o ciclo de status.
+- Flags explicitas para dados recuperaveis ou suspeitos.
+- Nenhum filtro que apague registros sem documentar o motivo de negocio.
+
+## Executar localmente
+
+Requisitos: Python 3, PostgreSQL e as dependencias em `requirements.txt`.
 
 ```bash
 python3 -m venv venv
@@ -67,122 +183,42 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Crie um banco e um usuário PostgreSQL, configure `DATABASE_URL` no `.env` e inicialize o esquema e os dados:
+Configure um `DATABASE_URL` no arquivo `.env`:
+
+```dotenv
+DATABASE_URL=postgresql://novamart_user:SENHA@localhost:5432/nova_market
+DISCORD_WEBHOOK_URL=
+METABASE_SITE_URL=
+METABASE_DASHBOARD_TOKEN=
+```
+
+Inicialize o banco uma unica vez:
 
 ```bash
 python scripts/create_tables.py
 python scripts/generate_seed_data.py
 ```
 
-Inicie o servidor de desenvolvimento:
+Inicie a aplicacao:
 
 ```bash
 cd app
 python app.py
 ```
 
-Acesse `http://localhost:5000`. O servidor embutido do Flask está configurado com `debug=True` e serve somente para desenvolvimento.
+A interface ficara em `http://localhost:5000`.
 
-## Publicar em uma EC2
+## Deploy resumido
 
-Os passos abaixo assumem uma instância Ubuntu, acesso SSH e um PostgreSQL local ou RDS. Em produção, prefira PostgreSQL gerenciado (RDS) ou mantenha o banco em uma rede privada.
+Em uma EC2 Ubuntu:
 
-### 1. Preparar a instância e o banco
+1. instale Python, PostgreSQL ou use RDS e instale Nginx;
+2. configure `DATABASE_URL` em `/home/ubuntu/novamart/.env` com permissao `600`;
+3. crie o ambiente virtual e instale `requirements.txt`;
+4. execute schema e seed uma unica vez;
+5. sirva Flask com Gunicorn em `127.0.0.1:8000`;
+6. use Nginx como reverse proxy e configure HTTPS;
+7. agende `run_pipeline.py` pelo cron;
+8. mantenha logs fora da aplicacao e configure o webhook de alerta.
 
-No Security Group da EC2, permita SSH apenas do seu IP e HTTP/HTTPS conforme necessário. Não abra a porta PostgreSQL ao público: em caso de RDS, permita a porta 5432 somente a partir do Security Group da EC2. Para uma instância dedicada ao banco, instale e configure PostgreSQL separadamente.
-
-Instale dependências do sistema e obtenha o projeto:
-
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip nginx
-git clone <URL_DO_REPOSITORIO> novamart
-cd novamart
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-pip install gunicorn
-```
-
-Crie no PostgreSQL o banco `nova_market` e um usuário com permissão de proprietário/criação das tabelas. Configure `/home/ubuntu/novamart/.env` com `DATABASE_URL` (ou as variáveis `DB_*`), apontando para o endpoint e as credenciais corretos. Restrinja a leitura do arquivo:
-
-```bash
-chmod 600 /home/ubuntu/novamart/.env
-```
-
-Execute o schema e o seed uma única vez, a partir da raiz do projeto:
-
-```bash
-cd /home/ubuntu/novamart
-source venv/bin/activate
-python scripts/create_tables.py
-python scripts/generate_seed_data.py
-```
-
-### 2. Executar com Gunicorn e systemd
-
-O Gunicorn deve importar o objeto Flask `app` a partir do diretório `app/`. Crie `/etc/systemd/system/novamart.service`:
-
-```ini
-[Unit]
-Description=NovaMart Flask application
-After=network.target
-
-[Service]
-User=ubuntu
-Group=www-data
-WorkingDirectory=/home/ubuntu/novamart/app
-EnvironmentFile=/home/ubuntu/novamart/.env
-ExecStart=/home/ubuntu/novamart/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 app:app
-Restart=always
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Ative e verifique o serviço:
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now novamart
-sudo systemctl status novamart
-sudo journalctl -u novamart -f
-```
-
-### 3. Publicar via Nginx
-
-Configure um virtual host Nginx para encaminhar requisições ao Gunicorn local, substituindo `SEU_DOMINIO` pelo domínio da aplicação:
-
-```nginx
-server {
-    listen 80;
-    server_name SEU_DOMINIO;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-```
-
-Habilite a configuração em `/etc/nginx/sites-available/novamart`, crie um link em `sites-enabled`, valide e recarregue:
-
-```bash
-sudo ln -s /etc/nginx/sites-available/novamart /etc/nginx/sites-enabled/novamart
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-Configure DNS e HTTPS (por exemplo, com Certbot) antes de expor a aplicação na internet.
-
-### Cuidados antes de produção
-
-- `app/app.py` define uma chave Flask fixa (`novamart-dev-secret-key`); substitua-a por um segredo forte e protegido antes do deploy. O código atual não lê essa chave do ambiente.
-- A aplicação não tem login, autorização, proteção CSRF ou controles de acesso aos cadastros e relatórios. Não a disponibilize publicamente sem implementar esses controles ou restringir o acesso por rede.
-- Nunca execute `python app.py` em produção; use Gunicorn atrás do Nginx, mantenha o debug desligado e não exponha a porta 8000 publicamente.
-- Mantenha `.env` fora do controle de versão e limite suas permissões. Use credenciais distintas e backups para o banco de produção.
-- O dashboard Metabase precisa de configuração de embed separada. A ingestão contínua requer a correção do parâmetro `descricao` descrita acima antes de ser agendada.
+Para producao, desative o debug do Flask, substitua a chave fixa por uma variavel de ambiente e implemente autenticacao, autorizacao e protecao CSRF.
