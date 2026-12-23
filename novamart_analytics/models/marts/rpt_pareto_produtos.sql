@@ -1,14 +1,16 @@
 with receita_produto as (
     select  
         id_produto,
+        nome_produto,
         sum(receita_item) as receita_total
     from {{ ref('fct_itens_pedido') }}
-    group by 1
+    group by 1, 2
 ),
 ordenado as (
     select
         id_produto,
         receita_total,
+        nome_produto,
         row_number() over (order by receita_total desc) as ranking,
         sum(receita_total) over (order by receita_total desc) as receita_acumulada,
         sum(receita_total) over () as receita_geral
@@ -17,6 +19,7 @@ ordenado as (
 
 select
     id_produto,
+    nome_produto,
     receita_total,
     ranking,
     round(100.0 * receita_acumulada / receita_geral, 2) as percentual_acumulado,
