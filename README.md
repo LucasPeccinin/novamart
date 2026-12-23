@@ -1,5 +1,7 @@
 # NovaMart
 
+[![dbt build](https://github.com/LucasPeccinin/novamart/actions/workflows/dbt.yml/badge.svg)](https://github.com/LucasPeccinin/novamart/actions/workflows/dbt.yml)
+
 NovaMart e um projeto de dados para um marketplace brasileiro. Ele combina uma aplicacao web Flask, um banco PostgreSQL, scripts de simulacao e ingestao e um projeto dbt de analytics.
 
 Os dados sao sinteticos. O objetivo e demonstrar, em ambiente local ou em uma EC2, o ciclo completo: cadastro operacional -> ingestao -> staging -> modelos intermediarios -> marts -> analise e alerta.
