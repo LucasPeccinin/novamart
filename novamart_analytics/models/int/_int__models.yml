@@ -1,0 +1,34 @@
+models:
+  - name: int_itens_pedido_enriquecido
+    description: >
+      Itens de pedido com receita, comissão e margem calculadas.
+      Sinaliza margem negativa e uso da comissão padrão.
+    columns:
+      - name: id_item
+        description: Identificador único do item de pedido (grão)
+        data_tests:
+          - not_null
+          - unique
+      - name: id_pedido
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: id_pedido
+      - name: id_vendedor
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_sellers')
+                field: id_vendedor
+              config:
+                severity: warn
+      - name: receita_item
+        description: quantidade × preco_unitario
+        data_tests:
+          - not_null
+      - name: has_negative_margin
+        description: >
+          Margem negativa pode ser promoção legítima ou erro de cadastro.
+          Sinalizamos em vez de corrigir.

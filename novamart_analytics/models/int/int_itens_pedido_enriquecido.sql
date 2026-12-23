@@ -20,6 +20,7 @@ sellers  as (
 enriquecido as (
     select
         i.id_item
+        , i.id_vendedor
         , i.id_pedido
         , i.id_produto
         , i.criado_em
@@ -39,7 +40,7 @@ enriquecido as (
         end as has_negative_margin
     from itens i
     join produtos p on i.id_produto = p.id_produto
-    join sellers s  on i.id_vendedor = s.id_vendedor
+    left join sellers s  on i.id_vendedor = s.id_vendedor
 )
 
 -- criado_em precisa estar no select final: {{ this }} depende dela pro filtro incremental

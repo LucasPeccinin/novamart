@@ -1,0 +1,24 @@
+models:
+  - name: fct_itens_pedido
+    description: Fato no grão de item de pedido, com produto, categoria e status
+      resolvidos.
+    columns:
+      - name: id_item
+        data_tests:
+          - not_null
+          - unique
+      - name: receita_item
+        data_tests:
+          - not_null
+  - name: rpt_pareto_produtos
+    description: Curva de Pareto dos produtos por receita acumulada.
+    columns:
+      - name: id_produto
+        data_tests:
+          - not_null
+          - unique
+      - name: categoria_pareto
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['A', 'B']

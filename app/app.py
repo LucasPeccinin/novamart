@@ -23,8 +23,7 @@ from database import query, query_one, execute
 from pdf_generator import generate_monthly_report
 
 app = Flask(__name__)
-app.secret_key = "novamart-dev-secret-key"
-
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-nao-use-em-producao")
 
 @app.route("/")
 def index():

@@ -1,0 +1,41 @@
+name: dbt build
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: novamart
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: novamart
+      DB_USER: postgres
+      DB_PASS: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependências
+        run: pip install -r requirements.txt "dbt-core~=1.12.0" "dbt-postgres~=1.11.0"
+      - name: Criar tabelas e popular dados
+        run: |
+          python scripts/create_tables.py
+          python scripts/generate_seed_data.py
+      - name: dbt build
+        working-directory: novamart_analytics
+        run: dbt build --profiles-dir -./ci

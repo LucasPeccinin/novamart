@@ -1,0 +1,12 @@
+novamart_analytics:
+  target: ci
+  outputs:
+    ci:
+      type: postgres
+      host: "{{ env_var('DB_HOST') }}"
+      port: "{{ env_var('DB_PORT') | int }}"
+      user: "{{ env_var('DB_USER') }}"
+      password: "{{ env_var('DB_PASS') }}"
+      dbname: "{{ env_var('DB_NAME') }}"
+      schema: novamart_analytics
+      threads: 4
