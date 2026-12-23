@@ -94,3 +94,54 @@ Runtime Error
 [0m18:52:07.194327 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7fe566f78560>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7fe56602d520>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7fe56717fd10>]}
 [0m18:52:07.196113 [debug] [MainThread]: Flushing usage events
 [0m18:52:07.268665 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m15:32:22.146608 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7bb4dd53d130>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7bb4de7d5730>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7bb4de048920>]}
+
+
+============================== 15:32:22.150999 | d7a493fb-8f67-44c1-9236-58e0d5d6e53e ==============================
+[0m15:32:22.150999 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m15:32:22.151792 [debug] [MainThread]: running dbt with arguments {'empty': 'False', 'version_check': 'True', 'no_print': 'None', 'cache_selected_only': 'False', 'log_cache_events': 'False', 'target_path': 'None', 'indirect_selection': 'eager', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'log_path': 'logs', 'quiet': 'False', 'invocation_command': 'dbt run --full-refresh', 'maximum_seed_size_mib': '1', 'write_json': 'True', 'log_format': 'default', 'use_colors': 'True', 'send_anonymous_usage_stats': 'True', 'warn_error': 'None', 'hints_enabled': 'True', 'fail_fast': 'False', 'partial_parse': 'True', 'use_experimental_parser': 'False', 'profiles_dir': '/home/ubuntu/.dbt', 'printer_width': '80', 'introspect': 'True', 'debug': 'False', 'static_parser': 'True'}
+[0m15:32:22.152285 [debug] [MainThread]: Tracking: tracking
+[0m15:32:22.152849 [error] [MainThread]: [[31mERROR[0m]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path /home/ubuntu/novamart/dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m15:32:22.153937 [debug] [MainThread]: Resource report: {"command_name": "run", "command_success": false, "command_wall_clock_time": 0.107604414, "process_in_blocks": "8", "process_kernel_time": 0.138106, "process_mem_max_rss": "108880", "process_out_blocks": "16", "process_user_time": 1.84869}
+[0m15:32:22.154610 [debug] [MainThread]: Command `dbt run` failed at 15:32:22.154444 after 0.11 seconds
+[0m15:32:22.155158 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7bb4de1e3800>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7bb4de049cd0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7bb4e1fb3230>]}
+[0m15:32:22.155699 [debug] [MainThread]: Flushing usage events
+[0m15:32:22.197911 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m16:01:03.080558 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72e0d0edb7a0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72e0d056c530>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72e0d07b0620>]}
+
+
+============================== 16:01:03.084320 | 0d6e2789-336d-4da7-a1d8-8f1f44a1410a ==============================
+[0m16:01:03.084320 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m16:01:03.085112 [debug] [MainThread]: running dbt with arguments {'partial_parse': 'True', 'introspect': 'True', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'no_print': 'None', 'quiet': 'False', 'cache_selected_only': 'False', 'target_path': 'None', 'log_path': 'logs', 'hints_enabled': 'True', 'write_json': 'True', 'printer_width': '80', 'empty': 'None', 'maximum_seed_size_mib': '1', 'send_anonymous_usage_stats': 'True', 'use_experimental_parser': 'False', 'warn_error': 'None', 'log_cache_events': 'False', 'profiles_dir': '/home/ubuntu/.dbt', 'fail_fast': 'False', 'indirect_selection': 'eager', 'static_parser': 'True', 'use_colors': 'True', 'debug': 'False', 'log_format': 'default', 'invocation_command': 'dbt test -s stg_customers'}
+[0m16:01:03.085612 [debug] [MainThread]: Tracking: tracking
+[0m16:01:03.086167 [error] [MainThread]: [[31mERROR[0m]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path /home/ubuntu/novamart/dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m16:01:03.087408 [debug] [MainThread]: Resource report: {"command_name": "test", "command_success": false, "command_wall_clock_time": 0.10962328, "process_in_blocks": "0", "process_kernel_time": 0.221058, "process_mem_max_rss": "108812", "process_out_blocks": "8", "process_user_time": 3.119246}
+[0m16:01:03.088027 [debug] [MainThread]: Command `dbt test` failed at 16:01:03.087901 after 0.11 seconds
+[0m16:01:03.088495 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72e0d0f1d700>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72e0d0fd0200>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x72e0d08cbe00>]}
+[0m16:01:03.088999 [debug] [MainThread]: Flushing usage events
+[0m16:01:03.129903 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m17:39:52.385887 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7c987ea7ef90>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7c987dc20590>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7c987dc20620>]}
+
+
+============================== 17:39:52.389792 | 8aba01fb-c16f-4540-94e9-642f9f76ad51 ==============================
+[0m17:39:52.389792 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m17:39:52.390589 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'partial_parse': 'True', 'profiles_dir': '/home/ubuntu/.dbt', 'cache_selected_only': 'False', 'invocation_command': 'dbt test -s stg_order_itens', 'introspect': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'target_path': 'None', 'debug': 'False', 'static_parser': 'True', 'warn_error': 'None', 'no_print': 'None', 'version_check': 'True', 'indirect_selection': 'eager', 'log_cache_events': 'False', 'use_colors': 'True', 'printer_width': '80', 'log_path': 'logs', 'log_format': 'default', 'hints_enabled': 'True', 'fail_fast': 'False', 'write_json': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'use_experimental_parser': 'False', 'empty': 'None'}
+[0m17:39:52.391063 [debug] [MainThread]: Tracking: tracking
+[0m17:39:52.391614 [error] [MainThread]: [[31mERROR[0m]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path /home/ubuntu/novamart/dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m17:39:52.393103 [debug] [MainThread]: Resource report: {"command_name": "test", "command_success": false, "command_wall_clock_time": 0.1189615, "process_in_blocks": "0", "process_kernel_time": 0.129366, "process_mem_max_rss": "108888", "process_out_blocks": "8", "process_user_time": 1.88854}
+[0m17:39:52.393855 [debug] [MainThread]: Command `dbt test` failed at 17:39:52.393714 after 0.12 seconds
+[0m17:39:52.394463 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7c987db81e20>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7c987ce7fdd0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x7c987dbedf10>]}
+[0m17:39:52.395007 [debug] [MainThread]: Flushing usage events
+[0m17:39:52.437390 [debug] [MainThread]: An error was encountered while trying to flush usage events

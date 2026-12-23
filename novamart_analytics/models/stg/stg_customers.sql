@@ -8,7 +8,8 @@ padronizado as (
         lower(email)    as email,
         cidade,
         estado, 
-        criado_em
+        criado_em,
+        indicado_por_id_cliente
     from source
 )
 select * from padronizado
